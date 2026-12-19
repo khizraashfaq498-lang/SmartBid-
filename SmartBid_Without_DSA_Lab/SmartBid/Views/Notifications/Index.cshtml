@@ -1,0 +1,16 @@
+@model List<Notification>
+@{ ViewData["Title"] = "Notifications"; var unread = Model.Count(n => !n.IsRead); }
+<div class="page-heading mb-4">
+ <div><span class="eyebrow">INBOX</span><h1 class="h2 fw-bold mb-0">Notifications</h1><p class="text-secondary mb-0">Outbid alerts, auction results and product approvals.</p></div>
+ @if (unread > 0) { <form method="post" asp-action="MarkAllRead">@Html.AntiForgeryToken()<button class="btn btn-outline-dark">Mark all as read (@unread)</button></form> }
+</div>
+<div class="panel-card p-0 overflow-hidden">
+@if (!Model.Any()) { <div class="empty-state"><span class="empty-icon">🔔</span><strong>No notifications yet</strong><span>You will be alerted here when something happens.</span></div> }
+@foreach (var n in Model) {
+ <a class="note-item @(n.IsRead ? "" : "unread")" asp-action="Open" asp-route-id="@n.Id">
+  <span class="note-dot"></span>
+  <span class="flex-fill"><span class="d-block">@n.Message</span><small class="text-secondary local-time" data-utc="@DateTime.SpecifyKind(n.CreatedAtUtc, DateTimeKind.Utc).ToString("O")"></small></span>
+ </a>
+}
+</div>
+@section Scripts {<script>document.querySelectorAll('.local-time').forEach(e=>e.textContent=new Date(e.dataset.utc).toLocaleString([], {dateStyle:'medium', timeStyle:'short'}));</script>}

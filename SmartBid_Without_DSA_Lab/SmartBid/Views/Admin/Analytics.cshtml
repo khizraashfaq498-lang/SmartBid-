@@ -1,0 +1,24 @@
+@{
+    ViewData["Title"] = "Analytics";
+    var cats = ViewBag.CategorySales as List<(string Name, decimal Value)> ?? new();
+    var days = ViewBag.BidsPerDay as List<(string Name, decimal Value)> ?? new();
+    var maxCat = cats.Any() ? cats.Max(c => c.Value) : 1;
+    var maxDay = days.Any() ? Math.Max(1, days.Max(d => d.Value)) : 1;
+}
+<section class="page-heading mb-4"><div><span class="eyebrow">SMARTBID / ANALYTICS</span><h1 class="display-6 fw-bold mb-1">Marketplace analytics</h1><p class="text-secondary mb-0">Revenue, activity and category performance.</p></div></section>
+<div class="row g-3 mb-4">
+ <div class="col-6 col-xl-3"><div class="stat-card"><div class="stat-label">Revenue (sold)</div><div class="stat-number">Rs. @(((decimal)ViewBag.Revenue).ToString("N0"))</div><div class="stat-foot">@ViewBag.SoldCount auctions sold</div></div></div>
+ <div class="col-6 col-xl-3"><div class="stat-card"><div class="stat-label">Active auctions</div><div class="stat-number">@ViewBag.ActiveAuctions</div><div class="stat-foot">Running right now</div></div></div>
+ <div class="col-6 col-xl-3"><div class="stat-card"><div class="stat-label">Total bids</div><div class="stat-number">@ViewBag.TotalBids</div><div class="stat-foot">@ViewBag.AutoBids placed by auto-bid</div></div></div>
+ <div class="col-6 col-xl-3"><div class="stat-card"><div class="stat-label">Users</div><div class="stat-number">@ViewBag.Users</div><div class="stat-foot">Registered accounts</div></div></div>
+</div>
+<div class="row g-4">
+ <div class="col-lg-6"><section class="panel-card h-100"><div class="section-head"><h2 class="h5 fw-bold mb-0">Sales by category</h2></div>
+ @if (!cats.Any()) { <div class="empty-state"><span class="empty-icon">▥</span><strong>No completed sales yet</strong><span>Sales appear after auctions close with a winner.</span></div> }
+ @foreach (var c in cats) { <div class="bar-row"><span>@c.Name</span><div class="bar-track"><div class="bar-fill" style="width:@((c.Value / maxCat * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture))%"></div></div><strong>Rs. @c.Value.ToString("N0")</strong></div> }
+ </section></div>
+ <div class="col-lg-6"><section class="panel-card h-100"><div class="section-head"><h2 class="h5 fw-bold mb-0">Bids in the last 7 days</h2></div>
+ <div class="col-chart">
+ @foreach (var d in days) { <div class="col"><b>@d.Value.ToString("0")</b><span style="height:@((d.Value / maxDay * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture))%"></span><div class="mt-1">@d.Name</div></div> }
+ </div></section></div>
+</div>

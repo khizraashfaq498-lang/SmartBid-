@@ -1,0 +1,50 @@
+@inject SmartBid.Services.NotificationService Notes
+@{
+    var isAuth = User.Identity?.IsAuthenticated == true;
+    var unread = 0;
+    if (isAuth && int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var uid))
+        unread = await Notes.UnreadCountAsync(uid);
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - SmartBid</title>
+    <meta name="theme-color" content="#faf8f7" />
+    <link rel="icon" type="image/svg+xml" href="~/images/favicon.svg" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="~/css/site.css" rel="stylesheet" />
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-light sb-nav"><div class="container">
+    <a class="navbar-brand" asp-controller="Home" asp-action="Index">
+        <img class="brand-logo" src="~/images/logo.svg" alt="SmartBid logo" />
+        <span class="brand-word">Smart<b>Bid</b><span class="brand-tag">Intelligent Auctions</span></span>
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="nav"><div class="navbar-nav me-auto ms-lg-3">
+        <a class="nav-link" asp-controller="Products" asp-action="Index">Marketplace</a>
+        @if (isAuth) { <a class="nav-link" asp-controller="Dashboard" asp-action="Index">Dashboard</a> }
+        @if (isAuth && !User.IsInRole("Admin")) { <a class="nav-link" asp-controller="Watchlist" asp-action="Index">Watchlist</a> }
+        @if (User.IsInRole("Seller")) { <a class="nav-link" asp-controller="Products" asp-action="Create">Add Product</a> }
+        @if (User.IsInRole("Admin")) { <a class="nav-link" asp-controller="Admin" asp-action="Index">Risk Center</a><a class="nav-link" asp-controller="Admin" asp-action="Analytics">Analytics</a> }
+    </div><div class="navbar-nav align-items-lg-center gap-lg-1">
+        @if (isAuth) {
+            <a class="bell me-lg-2" asp-controller="Notifications" asp-action="Index" title="Notifications">🔔@if (unread > 0) {<span class="bell-badge">@(unread > 99 ? "99+" : unread.ToString())</span>}</a>
+            <span class="navbar-text me-lg-2">Hi, @User.Identity!.Name</span><a class="nav-link" asp-controller="Account" asp-action="Logout">Logout</a>
+        } else { <a class="nav-link" asp-controller="Account" asp-action="Login">Login</a><a class="btn btn-sm btn-nav-cta ms-lg-2" asp-controller="Account" asp-action="Register">Create account</a> }
+    </div></div>
+</div></nav>
+<main class="container py-4">
+    @if (TempData["Success"] != null) { <div class="alert alert-success alert-dismissible fade show">@TempData["Success"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+    @if (TempData["Error"] != null) { <div class="alert alert-danger alert-dismissible fade show">@TempData["Error"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+    @RenderBody()
+</main>
+<footer class="site-footer"><div class="container d-flex justify-content-between flex-wrap gap-2">
+    <span><img src="~/images/logo.svg" alt="" /><b>SmartBid</b> · Intelligent Online Auction System</span>
+    <span>Built with ASP.NET Core · Max Heap · Linked List · Queue · Hash Map · Merge Sort</span>
+</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><script src="~/js/site.js"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body></html>

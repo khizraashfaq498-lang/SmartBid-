@@ -1,0 +1,132 @@
+@model Auction
+@using System.Text.Json
+@{
+ ViewData["Title"] = "Auction details";
+ var history = ViewBag.History as List<Bid> ?? new List<Bid>();
+ var nowUtc = DateTime.UtcNow;
+ var hasStarted = Model.StartTime <= nowUtc;
+ var isOpen = Model.Status == "Active" && Model.EndTime > nowUtc;
+ bool isWatched = ViewBag.IsWatched == true;
+ var myAuto = ViewBag.MyAutoBid as AutoBid;
+ int viewerId = ViewBag.UserId;
+ var isLeading = viewerId != 0 && Model.HighestBidderId == viewerId;
+}
+<div id="auctionLive" data-auction-id="@Model.Id" data-start="@DateTime.SpecifyKind(Model.StartTime, DateTimeKind.Utc).ToString("O")" data-end="@DateTime.SpecifyKind(Model.EndTime, DateTimeKind.Utc).ToString("O")" data-status="@Model.Status" data-user="@ViewBag.UserId">
+ <div class="row g-4">
+  <div class="col-lg-7">
+   <div class="auction-detail-art"><div><img src="~/images/logo.svg" alt="" width="44" height="44" class="mb-1"><br><span class="art-kicker">SMARTBID MARKETPLACE</span><div class="art-title">AUCTION DETAILS</div><span class="art-subtitle">Verified listing · Live bidding</span></div></div>
+   <span id="auctionStatus" class="badge rounded-pill mt-3 @(isOpen ? "text-bg-success" : Model.Status == "Completed" ? "text-bg-secondary" : "text-bg-warning")">@Model.Status</span>
+   <h1 class="display-6 fw-bold mt-2">@Model.Product?.Name</h1>
+   <p class="text-secondary">@Model.Product?.Description</p>
+   <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+    @if (User.Identity?.IsAuthenticated == true && !User.IsInRole("Admin")) {
+     <form method="post" asp-controller="Watchlist" asp-action="Toggle" class="m-0">@Html.AntiForgeryToken()<input type="hidden" name="auctionId" value="@Model.Id"><button class="btn btn-sm btn-watch @(isWatched ? "on" : "")">@(isWatched ? "★ Watching" : "☆ Add to watchlist")</button></form>
+    }
+    <span id="leaderBadge" class="leader-badge" style="@(isLeading && isOpen ? "" : "display:none")">✓ You are the highest bidder</span>
+    @if (ViewBag.LeaderName != null && !isLeading) { <span class="small text-secondary">Leading: <strong id="leaderName">@ViewBag.LeaderName</strong></span> }
+   </div>
+   <div class="row g-2 mb-3">
+    <div class="col-6"><div class="stat-card"><div class="small text-secondary">Current highest bid</div><div id="currentPrice" class="h3 fw-bold mb-0">Rs. @Model.CurrentPrice.ToString("N0")</div></div></div>
+    <div class="col-6"><div class="stat-card"><div class="small text-secondary">Minimum next bid</div><div id="minimumBid" class="h3 fw-bold mb-0">Rs. @((Model.CurrentPrice + Model.MinimumIncrement).ToString("N0"))</div></div></div>
+   </div>
+   <div class="row g-2 mb-3">
+    <div class="col-md-6"><div class="time-card"><span class="time-label">BIDDING STARTS</span><strong id="startLocal" data-utc="@DateTime.SpecifyKind(Model.StartTime, DateTimeKind.Utc).ToString("O")">Loading local time…</strong></div></div>
+    <div class="col-md-6"><div class="time-card"><span class="time-label">SCHEDULED END</span><strong id="endLocal" data-utc="@DateTime.SpecifyKind(Model.EndTime, DateTimeKind.Utc).ToString("O")">Loading local time…</strong></div></div>
+   </div>
+   <div class="countdown-panel mb-3"><div><span class="time-label" id="countdownLabel">TIME UNTIL BIDDING OPENS</span><div id="countdown" class="countdown-value">--:--:--</div></div><span class="live-indicator"><i></i><span id="liveText">SCHEDULED</span></span></div>
+   <div class="small text-secondary">All times are shown in your browser's local time zone. Live bid activity updates instantly through SignalR.</div>
+  </div>
+  <div class="col-lg-5">
+   <div class="form-card bid-panel">
+    <span class="eyebrow">LIVE AUCTION ROOM</span><h2 class="h4 fw-bold mt-2">Place your bid</h2>
+    <div id="waitingMessage" class="schedule-note mb-3" style="@(hasStarted ? "display:none" : "")">Bidding has not opened yet. Stay on this page; the bid form will activate automatically at the scheduled time.</div>
+    @if (User.Identity?.IsAuthenticated == true) {
+     <form id="bidForm" method="post" asp-action="Bid" asp-route-id="@Model.Id" style="@(!hasStarted || !isOpen ? "display:none" : "")">
+      @Html.AntiForgeryToken()
+      <label class="form-label">Bid amount (PKR)</label>
+      <input id="bidAmount" class="form-control form-control-lg mb-3" type="number" name="amount" min="@((Model.CurrentPrice + Model.MinimumIncrement).ToString(System.Globalization.CultureInfo.InvariantCulture))" step="0.01" required>
+      <button id="bidButton" class="btn btn-teal btn-lg w-100 fw-bold">Submit live bid</button>
+     </form>
+     if (isOpen && (User.IsInRole("Buyer") || User.IsInRole("Seller"))) {
+      <div class="autobid-box mt-3">
+       <div class="fw-bold mb-1">🤖 Auto-bid (proxy bidding)</div>
+       <div class="small text-secondary mb-2">Set your maximum. SmartBid bids for you in minimum steps, only as high as needed.</div>
+       @if (myAuto != null) {
+        <div class="small mb-2">Active limit: <strong>Rs. @myAuto.MaxAmount.ToString("N0")</strong></div>
+        <form method="post" asp-action="CancelAutoBid" asp-route-id="@Model.Id">@Html.AntiForgeryToken()<button class="btn btn-sm btn-outline-dark w-100">Cancel auto-bid</button></form>
+       } else {
+        <form method="post" asp-action="AutoBid" asp-route-id="@Model.Id" class="d-flex gap-2">@Html.AntiForgeryToken()
+         <input class="form-control" type="number" name="maxAmount" min="@((Model.CurrentPrice + Model.MinimumIncrement).ToString(System.Globalization.CultureInfo.InvariantCulture))" step="0.01" placeholder="Max amount" required>
+         <button class="btn btn-dark text-nowrap">Set limit</button></form>
+       }
+      </div>
+     }
+    } else {
+     <p id="loginMessage">Login before the scheduled start to participate.</p><a class="btn btn-teal w-100" asp-controller="Account" asp-action="Login">Login to bid</a>
+    }
+    <hr><div class="small text-secondary">Anti-sniping: a valid bid in the final 30 seconds extends the auction by 30 seconds.</div>
+   </div>
+  </div>
+ </div>
+ <section class="panel-card mt-4">
+  <div class="section-head"><div><span class="eyebrow">LIVE ACTIVITY</span><h2 class="h4 fw-bold mb-0">Bid history</h2></div><span class="count-pill"><span id="bidCount">@history.Count</span> bids</span></div>
+  <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Bidder</th><th>Bid amount</th><th>Bid placed at (local time)</th></tr></thead><tbody id="bidRows">
+   @foreach (var b in history.OrderByDescending(x => x.CreatedAtUtc)) { <tr><td>@b.Bidder?.FullName@if (b.IsAutoBid) {<span class="auto-tag">auto-bid</span>}</td><td class="fw-semibold">Rs. @b.Amount.ToString("N0")</td><td>@b.CreatedAtUtc.ToLocalTime().ToString("dd MMM yyyy, hh:mm:ss tt")</td></tr> }
+   @if (!history.Any()) { <tr><td colspan="3" class="text-secondary">No bids yet. Be ready when the auction opens.</td></tr> }
+  </tbody></table></div>
+ </section>
+</div>
+@section Scripts {
+<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+<script>
+(() => {
+ const root = document.getElementById('auctionLive'); if (!root) return;
+ const id = root.dataset.auctionId;
+ const start = new Date(root.dataset.start); let end = new Date(root.dataset.end);
+ const fmt = d => d.toLocaleString([], {dateStyle:'medium', timeStyle:'short'});
+ document.getElementById('startLocal').textContent = fmt(start);
+ document.getElementById('endLocal').textContent = fmt(end);
+ const countdown = document.getElementById('countdown');
+ const label = document.getElementById('countdownLabel');
+ const liveText = document.getElementById('liveText');
+ const bidForm = document.getElementById('bidForm');
+ const wait = document.getElementById('waitingMessage');
+ let didReloadForState = false;
+ function tick() {
+  const now = new Date(); const beforeStart = now < start; const target = beforeStart ? start : end;
+  let seconds = Math.max(0, Math.floor((target-now)/1000));
+  const days=Math.floor(seconds/86400); seconds%=86400; const hrs=Math.floor(seconds/3600); seconds%=3600; const mins=Math.floor(seconds/60); const secs=seconds%60;
+  countdown.textContent = (days ? days+'d ' : '') + [hrs,mins,secs].map(x=>String(x).padStart(2,'0')).join(':');
+  if (beforeStart) { label.textContent='TIME UNTIL BIDDING OPENS'; liveText.textContent='SCHEDULED'; if(wait) wait.style.display='block'; if(bidForm) bidForm.style.display='none'; }
+  else if (now < end && root.dataset.status === 'Active') { label.textContent='TIME LEFT TO BID'; liveText.textContent='LIVE NOW'; if(wait) wait.style.display='none'; if(bidForm) bidForm.style.display='block'; }
+  else { label.textContent='AUCTION STATUS'; liveText.textContent='CLOSED'; if(bidForm) bidForm.style.display='none'; if(!didReloadForState){didReloadForState=true; setTimeout(()=>location.reload(),1500);} }
+ }
+ async function refresh() {
+  try {
+   const r=await fetch(`/Auctions/LiveData/${id}`, {headers:{'Accept':'application/json'}}); if(!r.ok) return;
+   const data=await r.json();
+   document.getElementById('currentPrice').textContent='Rs. '+Number(data.currentPrice).toLocaleString();
+   document.getElementById('minimumBid').textContent='Rs. '+Number(data.minimumNextBid).toLocaleString();
+   document.getElementById('bidCount').textContent=data.bids.length;
+   end=new Date(data.endTime); document.getElementById('endLocal').textContent=fmt(end);
+   root.dataset.status=data.status;
+   const status=document.getElementById('auctionStatus'); status.textContent=data.status;
+   const rows=document.getElementById('bidRows'); rows.replaceChildren();
+   if(!data.bids.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=3;td.className='text-secondary';td.textContent='No bids yet. Be ready when the auction opens.';tr.append(td);rows.append(tr);}
+   for(const bid of data.bids){const tr=document.createElement('tr'); for(const value of [bid.bidder+(bid.isAuto?' (auto-bid)':''),'Rs. '+Number(bid.amount).toLocaleString(),new Date(bid.time).toLocaleString()]){const td=document.createElement('td');td.textContent=value;tr.append(td);} rows.append(tr);}
+   const badge=document.getElementById('leaderBadge'); if(badge) badge.style.display=(data.status==='Active' && Number(root.dataset.user)>0 && data.leaderId===Number(root.dataset.user))?'inline-block':'none';
+   if(data.status!=='Active' && bidForm) bidForm.style.display='none';
+   if(bidForm){const input=document.getElementById('bidAmount');input.min=data.minimumNextBid;}
+  } catch(e) { /* keep last displayed state if a poll is briefly missed */ }
+ }
+ tick(); refresh(); setInterval(tick,1000);
+ // Real-time push via SignalR; slow polling stays only as a fallback.
+ let pollMs = 3000, poller = setInterval(refresh, pollMs);
+ if (window.signalR) {
+  const conn = new signalR.HubConnectionBuilder().withUrl('/hubs/auction').withAutomaticReconnect().build();
+  conn.on('BidUpdate', refresh);
+  conn.start().then(() => conn.invoke('JoinAuction', Number(id))).then(() => { clearInterval(poller); poller = setInterval(refresh, 15000); }).catch(() => {});
+ }
+})();
+</script>
+}

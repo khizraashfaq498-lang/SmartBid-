@@ -1,0 +1,13 @@
+@model Product
+@{ ViewData["Title"] = "Add product"; }
+<div class="form-card">
+<h1 class="h3 fw-bold">Add a product</h1><p class="text-secondary">Admin approval is required before an auction can be created.</p>
+<form method="post">
+ @Html.AntiForgeryToken()
+ <label class="form-label">Product name</label><input asp-for="Name" class="form-control mb-3" required>
+ <label class="form-label">Description</label><textarea asp-for="Description" class="form-control mb-3" rows="3" required></textarea>
+ <label class="form-label">Category</label><select asp-for="Category" class="form-select mb-3"><option>Electronics</option><option>Accessories</option><option>Vehicles</option><option>Collectibles</option><option>General</option></select>
+ <label class="form-label">Starting price (PKR)</label><input asp-for="StartingPrice" type="number" min="1" class="form-control mb-3" required>
+ <button class="btn btn-dark">Submit for approval</button>
+</form>
+</div>

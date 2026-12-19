@@ -1,0 +1,22 @@
+@model Auction
+@{ ViewData["Title"] = "Schedule auction"; var product = ViewBag.Product as Product; }
+<div class="form-card schedule-card">
+ <span class="eyebrow">SELLER WORKFLOW / SCHEDULE</span>
+ <h1 class="h3 fw-bold mt-2">Schedule your auction</h1>
+ <p class="text-secondary">@product?.Name — starting price Rs. @product?.StartingPrice.ToString("N0")</p>
+ <div class="schedule-note mb-4">Choose a clear start time. Buyers will see the countdown and can join as soon as bidding opens.</div>
+ <form method="post">
+  @Html.AntiForgeryToken()
+  <input type="hidden" asp-for="ProductId">
+  <div asp-validation-summary="All" class="text-danger small mb-3"></div>
+  <label class="form-label fw-semibold">Auction start date & time (your local time)</label>
+  <input asp-for="StartTime" class="form-control mb-3" type="datetime-local" value="@Model.StartTime.ToString("yyyy-MM-ddTHH:mm")" required>
+  <label class="form-label fw-semibold">Auction end date & time (your local time)</label>
+  <input asp-for="EndTime" class="form-control mb-3" type="datetime-local" value="@Model.EndTime.ToString("yyyy-MM-ddTHH:mm")" required>
+  <label class="form-label fw-semibold">Minimum bid increment (PKR)</label>
+  <input asp-for="MinimumIncrement" class="form-control mb-3" type="number" min="1" required>
+  <label class="form-label fw-semibold">Reserve price (optional)</label>
+  <input asp-for="ReservePrice" class="form-control mb-4" type="number" min="0">
+  <button class="btn btn-teal btn-lg">Save auction schedule</button>
+ </form>
+</div>

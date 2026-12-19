@@ -1,0 +1,46 @@
+@model DashboardViewModel
+@{ ViewData["Title"] = "Dashboard"; var isSeller = Model.Role == "Seller"; }
+<div class="mb-4"><span class="eyebrow">@(isSeller ? "SELLER" : "BUYER") DASHBOARD</span><h1 class="h2 fw-bold mb-0">Welcome back, @User.Identity!.Name</h1></div>
+<div class="row g-3 mb-4">
+ <div class="col-6 col-xl-3"><div class="stat-card"><div class="stat-label">Active bids</div><div class="stat-number">@Model.ActiveBids.Count</div><div class="stat-foot">Auctions you are bidding in</div></div></div>
+ <div class="col-6 col-xl-3"><div class="stat-card"><div class="stat-label">Auctions won</div><div class="stat-number">@Model.WonAuctions.Count</div><div class="stat-foot">Completed with you on top</div></div></div>
+ <div class="col-6 col-xl-3"><div class="stat-card"><div class="stat-label">Watchlist</div><div class="stat-number">@Model.WatchlistCount</div><div class="stat-foot"><a asp-controller="Watchlist" asp-action="Index">Open watchlist →</a></div></div></div>
+ @if (isSeller) { <div class="col-6 col-xl-3"><div class="stat-card"><div class="stat-label">Total sales</div><div class="stat-number">Rs. @Model.TotalSales.ToString("N0")</div><div class="stat-foot">@Model.SoldCount item(s) sold</div></div></div> }
+</div>
+
+<div class="row g-4">
+ <div class="col-lg-6"><section class="panel-card h-100"><div class="section-head"><h2 class="h5 fw-bold mb-0">Auctions I'm bidding in</h2><span class="count-pill">@Model.ActiveBids.Count</span></div>
+ @if (!Model.ActiveBids.Any()) { <div class="empty-state"><span class="empty-icon">⚡</span><strong>No active bids</strong><span>Join a live auction to see it here.</span></div> }
+ else { <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Product</th><th>Price</th><th></th></tr></thead><tbody>
+  @foreach (var a in Model.ActiveBids) { <tr><td>@a.Product?.Name</td><td>Rs. @a.CurrentPrice.ToString("N0")</td><td><a asp-controller="Auctions" asp-action="Details" asp-route-id="@a.Id">Open</a></td></tr> }
+ </tbody></table></div> }
+ </section></div>
+ <div class="col-lg-6"><section class="panel-card h-100"><div class="section-head"><h2 class="h5 fw-bold mb-0">Auctions I won</h2><span class="count-pill">@Model.WonAuctions.Count</span></div>
+ @if (!Model.WonAuctions.Any()) { <div class="empty-state"><span class="empty-icon">🏆</span><strong>No wins yet</strong><span>Your winning auctions will appear here.</span></div> }
+ else { <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Product</th><th>Final price</th></tr></thead><tbody>
+  @foreach (var a in Model.WonAuctions) { <tr><td><a asp-controller="Auctions" asp-action="Details" asp-route-id="@a.Id">@a.Product?.Name</a></td><td>Rs. @a.CurrentPrice.ToString("N0")</td></tr> }
+ </tbody></table></div> }
+ </section></div>
+</div>
+
+@if (isSeller) {
+<div class="row g-4 mt-1">
+ <div class="col-lg-6"><section class="panel-card h-100"><div class="section-head"><h2 class="h5 fw-bold mb-0">My products</h2><a class="btn btn-sm btn-warning" asp-controller="Products" asp-action="Create">+ Add</a></div>
+ @if (!Model.MyProducts.Any()) { <div class="empty-state"><span class="empty-icon">▣</span><strong>No products yet</strong></div> }
+ else { <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Product</th><th>Status</th><th></th></tr></thead><tbody>
+  @foreach (var p in Model.MyProducts) {
+   var live = p.Auctions.FirstOrDefault(x => x.Status == "Active");
+   <tr><td>@p.Name<div class="small text-secondary">Rs. @p.StartingPrice.ToString("N0")</div></td>
+   <td>@if (!p.IsApproved) { <span class="badge text-bg-warning">Pending approval</span> } else if (live != null) { <span class="badge text-bg-success">Auction live</span> } else { <span class="badge text-bg-secondary">Approved</span> }</td>
+   <td>@if (p.IsApproved && live == null) { <a asp-controller="Auctions" asp-action="Create" asp-route-productId="@p.Id">Create auction</a> }</td></tr>
+  }
+ </tbody></table></div> }
+ </section></div>
+ <div class="col-lg-6"><section class="panel-card h-100"><div class="section-head"><h2 class="h5 fw-bold mb-0">My auctions</h2><span class="count-pill">@Model.MyAuctions.Count</span></div>
+ @if (!Model.MyAuctions.Any()) { <div class="empty-state"><span class="empty-icon">⚖</span><strong>No auctions yet</strong></div> }
+ else { <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Product</th><th>Bids</th><th>Price</th><th>Status</th></tr></thead><tbody>
+  @foreach (var a in Model.MyAuctions) { <tr><td><a asp-controller="Auctions" asp-action="Details" asp-route-id="@a.Id">@a.Product?.Name</a></td><td>@a.Bids.Count</td><td>Rs. @a.CurrentPrice.ToString("N0")</td><td>@a.Status</td></tr> }
+ </tbody></table></div> }
+ </section></div>
+</div>
+}

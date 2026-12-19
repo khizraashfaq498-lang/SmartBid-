@@ -1,0 +1,36 @@
+@model List<Auction>
+@{
+    ViewData["Title"] = "Home";
+}
+<section class="hero p-4 p-md-5 rounded-4 mb-4">
+  <div class="row align-items-center">
+    <div class="col-lg-8">
+      <span class="eyebrow">INTELLIGENT ONLINE AUCTION</span>
+      <h1 class="display-5 fw-bold mt-2">Bid smarter.<br><span class="accent">Win with confidence.</span></h1>
+      <p class="lead text-light-emphasis">A transparent marketplace with smart bidding, bid history and fair auction rules.</p>
+      <a class="btn btn-warning btn-lg fw-semibold" asp-controller="Products" asp-action="Index">Explore Auctions</a>
+    </div>
+    <div class="col-lg-4 d-none d-lg-block text-center"><img class="hero-logo" src="~/images/logo.svg" alt="SmartBid" /></div>
+  </div>
+</section>
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="stat-card"><div class="stat-number">@ViewBag.ActiveAuctions</div><div>Active Auctions</div></div></div>
+  <div class="col-md-4"><div class="stat-card"><div class="stat-number">@ViewBag.Products</div><div>Approved Products</div></div></div>
+  <div class="col-md-4"><div class="stat-card"><div class="stat-number">@ViewBag.Bids</div><div>Total Bids</div></div></div>
+</div>
+<div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h4 fw-bold">Live auctions</h2><a asp-controller="Products" asp-action="Index">Browse all →</a></div>
+<div class="row g-3">
+@foreach (var a in Model) {
+ <div class="col-md-6 col-lg-4">
+  <div class="auction-card h-100">
+   <div class="product-art"><span class="cat-chip">@a.Product?.Category</span><img src="~/images/logo.svg" alt="" /></div>
+   <div class="p-3">
+    <h3 class="h5 fw-bold">@a.Product?.Name</h3>
+    <p class="text-secondary small">@a.Product?.Description</p>
+    <div class="d-flex justify-content-between mb-3"><span class="small text-secondary">Current bid</span><strong>Rs. @a.CurrentPrice.ToString("N0")</strong></div>
+    <a class="btn btn-dark w-100" asp-controller="Auctions" asp-action="Details" asp-route-id="@a.Id">Enter auction</a>
+   </div>
+  </div>
+ </div>
+}
+</div>

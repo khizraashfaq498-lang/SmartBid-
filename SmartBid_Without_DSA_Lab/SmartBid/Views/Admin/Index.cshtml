@@ -1,0 +1,52 @@
+@model List<Product>
+@using SmartBid.Models
+@{
+    ViewData["Title"] = "Admin Control Center";
+    var alerts = ViewBag.FraudAlerts as List<FraudAlert> ?? new List<FraudAlert>();
+}
+<section class="page-heading mb-4">
+    <div><span class="eyebrow">SMARTBID / ADMINISTRATION</span><h1 class="display-6 fw-bold mb-1">Control center</h1>
+    <p class="text-secondary mb-0">Marketplace operations, seller approvals and bidder risk monitoring.</p></div>
+    <form method="post" asp-action="RunFraudScan">@Html.AntiForgeryToken()<button class="btn btn-violet btn-lg">⌕ &nbsp; Run Smart Risk Scan</button></form>
+</section>
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3"><div class="stat-card"><div class="stat-label">Registered users</div><div class="stat-number">@ViewBag.Users</div><div class="stat-foot">Marketplace accounts</div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="stat-card"><div class="stat-label">Total auctions</div><div class="stat-number">@ViewBag.Auctions</div><div class="stat-foot">Created auction listings</div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="stat-card"><div class="stat-label">Total bids</div><div class="stat-number">@ViewBag.Bids</div><div class="stat-foot">Recorded bid activity</div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="stat-card stat-card-alert"><div class="stat-label">Unreviewed risk alerts</div><div class="stat-number">@ViewBag.OpenAlerts</div><div class="stat-foot">Require admin attention</div></div></div>
+</div>
+<div class="row g-4">
+    <div class="col-xl-5"><section class="panel-card h-100">
+        <div class="section-head"><div><span class="eyebrow">SELLER WORKFLOW</span><h2 class="h4 fw-bold mb-0">Pending approvals</h2></div><span class="count-pill">@Model.Count pending</span></div>
+        @if (Model.Any()) {
+            <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Product</th><th>Seller</th><th>Action</th></tr></thead><tbody>
+            @foreach (var p in Model) { <tr><td><strong>@p.Name</strong><div class="small text-secondary">Rs. @p.StartingPrice.ToString("N0")</div></td><td>@p.Seller?.FullName</td><td><div class="d-flex gap-1"><form method="post" asp-action="Approve" asp-route-id="@p.Id">@Html.AntiForgeryToken()<button class="btn btn-sm btn-outline-success">Approve</button></form><form method="post" asp-action="Reject" asp-route-id="@p.Id">@Html.AntiForgeryToken()<button class="btn btn-sm btn-outline-danger">Reject</button></form></div></td></tr> }
+            </tbody></table></div>
+        } else { <div class="empty-state"><span class="empty-icon">✓</span><strong>All caught up</strong><span>No products are waiting for approval.</span></div> }
+    </section></div>
+    <div class="col-xl-7"><section class="panel-card">
+        <div class="section-head"><div><span class="eyebrow">RISK INTELLIGENCE</span><h2 class="h4 fw-bold mb-0">Bidder risk scanner</h2></div><span class="scanner-status"><span></span> Rule engine ready</span></div>
+        <p class="text-secondary small mb-3">Checks rapid bid bursts, repeated bidding within short windows, unusually large bid jumps and seller self-bidding. Results are indicators for manual review—not proof of fraud.</p>
+        <div class="scan-rules">
+            <div><b>01</b><span><strong>Rapid activity</strong><small>3+ bids within 20 seconds</small></span></div>
+            <div><b>02</b><span><strong>Bid bursts</strong><small>5+ bids within 60 seconds</small></span></div>
+            <div><b>03</b><span><strong>Self-bidding</strong><small>Seller bidding on own product</small></span></div>
+            <div><b>04</b><span><strong>Unusual jump</strong><small>Bid is 4× the preceding competing bid</small></span></div>
+        </div>
+        <div class="small text-secondary mt-3">C# rule-based scoring + custom HashMap aggregation. No external AI service or trained ML model is connected.</div>
+    </section></div>
+</div>
+<section class="panel-card mt-4">
+    <div class="section-head"><div><span class="eyebrow">REVIEW QUEUE</span><h2 class="h4 fw-bold mb-0">Fraud & anomaly alerts</h2></div><span class="count-pill">@alerts.Count recent</span></div>
+    @if (alerts.Any()) {
+        <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Risk</th><th>Bidder</th><th>Auction</th><th>Detected pattern</th><th>Detected (UTC)</th><th>Status</th></tr></thead><tbody>
+        @foreach (var alert in alerts) {
+            <tr><td><span class="risk-score @(alert.RiskScore >= 70 ? "risk-high" : alert.RiskScore >= 50 ? "risk-medium" : "risk-low")">@alert.RiskScore/100</span></td>
+            <td><strong>@alert.User?.FullName</strong><div class="small text-secondary">#@alert.UserId</div></td>
+            <td>@alert.Auction?.Product?.Name<div class="small text-secondary">Auction #@alert.AuctionId</div></td>
+            <td class="small alert-reason">@alert.Reason</td><td class="small text-secondary">@alert.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+            <td>@if (alert.IsReviewed) { <span class="reviewed-label">Reviewed</span> } else { <form method="post" asp-action="ReviewAlert" asp-route-id="@alert.Id">@Html.AntiForgeryToken()<button class="btn btn-sm btn-outline-secondary">Mark reviewed</button></form> }</td></tr>
+        }
+        </tbody></table></div>
+    } else { <div class="empty-state"><span class="empty-icon">⌕</span><strong>No risk alerts yet</strong><span>Run the Smart Risk Scan after bids have been placed.</span></div> }
+</section>

@@ -1,0 +1,12 @@
+@{ ViewData["Title"] = "Login"; }
+<div class="auth-card mx-auto"><div class="text-center mb-3"><img src="~/images/logo.svg" alt="SmartBid" width="64" height="64"></div>
+<h1 class="h3 fw-bold mb-1">Welcome back</h1><p class="text-secondary">Login to your SmartBid account.</p>
+@if (ViewBag.Error != null) { <div class="alert alert-danger">@ViewBag.Error</div> }
+<form method="post">
+ @Html.AntiForgeryToken()
+ <label class="form-label">Email</label><input class="form-control mb-3" type="email" name="email" required>
+ <label class="form-label">Password</label><input class="form-control mb-3" type="password" name="password" required>
+ <button class="btn btn-dark w-100">Login</button>
+</form>
+<div class="small text-secondary mt-3">Demo: buyer@smartbid.local / Buyer123!</div>
+</div>
